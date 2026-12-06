@@ -143,7 +143,12 @@ def _avg_r(trades: list[dict]) -> float:
 
 
 def _loss_streaks(trades: list[dict]) -> tuple[int, int]:
-    """Returns (current_streak, max_streak) on losses."""
+    """Returns (current_streak, max_streak) on losses.
+
+    Break-even trades (pnl == 0) reset the streak, matching the
+    behaviour of filters.SmartFilters.get_loss_cooldown_mult so the
+    health-report streak reflects the same state used for sizing.
+    """
     cur = 0
     longest = 0
     for t in trades:
@@ -151,7 +156,7 @@ def _loss_streaks(trades: list[dict]) -> tuple[int, int]:
         if pnl < 0:
             cur += 1
             longest = max(longest, cur)
-        elif pnl > 0:
+        else:
             cur = 0
     return cur, longest
 

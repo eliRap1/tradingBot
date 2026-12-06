@@ -13,7 +13,7 @@ import re
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import requests
@@ -127,7 +127,7 @@ class InsiderFlow:
         except ET.ParseError:
             return InsiderSignal()
 
-        cutoff = datetime.utcnow() - timedelta(days=self.lookback_days)
+        cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=self.lookback_days)
         buys = 0
         sells = 0
 

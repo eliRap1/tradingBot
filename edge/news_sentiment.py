@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -54,7 +54,7 @@ class NewsSentimentEngine:
         dt = self._earnings_dates.get(symbol)
         if dt is None:
             return 99
-        delta = (dt.date() - datetime.utcnow().date()).days
+        delta = (dt.date() - datetime.now(timezone.utc).date()).days
         return abs(delta)
 
     def score_symbol_news(self, symbol: str) -> float:
@@ -98,7 +98,7 @@ class NewsSentimentEngine:
     def _fetch_articles(self, symbol: str) -> list[str]:
         """Fetch recent headline+summary text for `symbol`. Alpaca preferred."""
         hours = int(self.config.get("news_lookback_hours", 4))
-        since = (datetime.utcnow() - timedelta(hours=hours)).isoformat() + "Z"
+        since = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         if self._alpaca_key and self._alpaca_secret:
             try:
@@ -159,7 +159,7 @@ class NewsSentimentEngine:
                 "APCA-API-KEY-ID": self._alpaca_key,
                 "APCA-API-SECRET-KEY": self._alpaca_secret,
             }
-            today = datetime.utcnow().date()
+            today = datetime.now(timezone.utc).date()
             start = (today - timedelta(days=2)).isoformat()
             end = (today + timedelta(days=1)).isoformat()
             resp = requests.get(

@@ -286,8 +286,8 @@ def main():
     if args.report:
         out_dir = Path(args.report_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        from datetime import datetime
-        date_str = datetime.utcnow().strftime("%Y-%m-%d")
+        from datetime import datetime, timezone
+        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         path = out_dir / f"edge_attribution_{date_str}.md"
         path.write_text(render_markdown(stats_map, total, args.since), encoding="utf-8")
         print(f"\nReport written to: {path}")
