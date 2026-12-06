@@ -71,6 +71,8 @@ class GapStrategy:
         today_open = open_price.iloc[-1]
         current_price = close.iloc[-1]
 
+        if prev_close == 0:
+            return 0.0
         gap_pct = (today_open - prev_close) / prev_close * 100
         abs_gap = abs(gap_pct)
 
