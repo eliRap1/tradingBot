@@ -360,6 +360,12 @@ class PortfolioManager:
                     continue
 
                 side = "sell" if pos.get("side", "long") == "long" else "buy"
+                # TODO(audit): The original IB bracket order (SL + TP) was sized for
+                # the full position quantity.  After this partial fill the bracket
+                # child orders still reference the original qty and will overshoot
+                # (potentially opening an unintended position) if they trigger.
+                # A proper fix requires storing the bracket parent orderId at entry
+                # and replacing/adjusting the child orders here.
                 self.broker.submit_market_order(sym, qty, side)
                 log.info(f"Partial exit executed: {side} {qty} {sym} ({partial['reason']})")
 
