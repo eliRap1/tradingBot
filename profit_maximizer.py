@@ -64,11 +64,22 @@ class ProfitMaximizer:
         size_boost = 1.0
         reasons = []
         
+        # Need at least 20 bars for rolling windows (vol, range) and 10 for ROC.
+        if len(df) < 20:
+            return {
+                "enhanced_score": round(float(base_score), 4),
+                "entry_modifier": "immediate",
+                "target_multiplier": 1.0,
+                "stop_multiplier": 1.0,
+                "size_boost": 1.0,
+                "reasons": ["insufficient_bars"],
+            }
+
         close = df["close"]
         high = df["high"]
         low = df["low"]
         volume = df["volume"]
-        
+
         # 1. VOLUME SURGE DETECTION
         vol_sma = volume.rolling(20).mean()
         current_vol_ratio = volume.iloc[-1] / vol_sma.iloc[-1] if vol_sma.iloc[-1] > 0 else 1.0
