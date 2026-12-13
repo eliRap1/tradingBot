@@ -125,8 +125,22 @@ class TradeTracker:
 
         calmar = 0.0
         if max_dd > 0 and n >= 5:
-            avg_daily_pnl = total_pnl / n
-            annual_pnl = avg_daily_pnl * 252
+            # Use actual calendar span to annualise; fall back to trade-count
+            # heuristic only when date metadata is unavailable.
+            try:
+                first_date = self.trades[0].get("closed_at", "")
+                last_date = self.trades[-1].get("closed_at", "")
+                if first_date and last_date:
+                    d1 = datetime.fromisoformat(first_date)
+                    d2 = datetime.fromisoformat(last_date)
+                    days_span = max((d2 - d1).days, 1)
+                    annual_pnl = total_pnl * (365.0 / days_span)
+                else:
+                    raise ValueError("missing dates")
+            except (ValueError, TypeError, IndexError):
+                # Fallback: treat n as trading-day count (may overstate if
+                # multiple trades per day, but better than the old 252/n bug)
+                annual_pnl = total_pnl * (252.0 / max(n, 1))
             calmar = annual_pnl / max_dd
 
         max_consec_wins = 0
