@@ -423,7 +423,34 @@ class IBBroker(BaseBroker):
         self._ensure_connected()
         self._ib.reqGlobalCancel()
 
+    def cancel_orders_for_symbol(self, symbol: str) -> int:
+        """Cancel all open orders (including bracket children) for a symbol.
+
+        Returns the number of orders cancelled.  Called before close_position
+        so that orphaned bracket SL/TP orders cannot re-open the position after
+        a manual bot-triggered close.
+        """
+        self._ensure_connected()
+        norm = self._position_key(symbol)
+        cancelled = 0
+        for trade in list(self._ib.openTrades()):
+            trade_sym = self._position_key(
+                trade.contract.localSymbol or trade.contract.symbol or ""
+            )
+            if trade_sym == norm:
+                try:
+                    self._ib.cancelOrder(trade.order)
+                    cancelled += 1
+                except Exception as e:
+                    log.warning(f"Could not cancel order {trade.order.orderId} for {symbol}: {e}")
+        if cancelled:
+            log.info(f"Cancelled {cancelled} open order(s) for {symbol} before close")
+        return cancelled
+
     def close_position(self, symbol: str):
+        # Cancel open bracket child orders first to prevent orphaned SL/TP from
+        # inadvertently re-opening the position after a manual bot close.
+        self.cancel_orders_for_symbol(symbol)
         pos = self.get_position(symbol)
         if not pos:
             log.warning(f"No IB position to close: {symbol}")
